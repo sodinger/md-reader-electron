@@ -1,5 +1,7 @@
 # Markdown 阅读器（md-reader-electron）
 
+![应用图标](docs/logo.png)
+
 一款完全本地、离线运行的 Markdown 阅读 / 编辑桌面客户端。基于 Electron + 原生 JavaScript 构建，无前端框架，主打「打开即读、随手可改、GBK 不乱码」。
 
 ![界面预览](docs/screenshot-main.png)
@@ -119,6 +121,16 @@ npm run build    # 打包 Windows 安装程序 → dist/Markdown阅读器 Setup 
 - `preload.js` 需要 `require` 第三方库，因此窗口设置为 `sandbox: false`
 - 应用是单实例的：安装版正在运行时，`npm start` 会因单实例锁静默退出
 - 自检：设置 `MD_SMOKE=1` 启动会跑一轮冒烟测试，报告写到 `%TEMP%\md-reader-smoke-report.json`，截图写到 `%TEMP%\md-reader-smoke*.png`。开发时务必同时传 `--user-data-dir=<临时目录>`，否则会和应用本身抢单实例锁
+
+## 应用图标
+
+圆角蓝色渐变底板 + 粗体白色 `M`，下方一个小下箭头暗示「向下读」。图标用脚本按精确几何绘制、不依赖设计文件，可随时改色或改比例：
+
+```bash
+pwsh -File build/make-icon.ps1
+```
+
+输出 `build/icon.png`（1024×1024）与 `build/icon.ico`（256/128/64/48/32/16 六种尺寸），打包时由 `win.icon` 自动写入 exe 与安装程序。
 
 ## 作者
 

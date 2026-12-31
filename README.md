@@ -1,6 +1,6 @@
 # Markdown 阅读器（md-reader-electron）
 
-![应用图标](docs/logo.png)
+<img src="docs/logo.png" alt="应用图标" width="96" height="96">
 
 一款完全本地、离线运行的 Markdown 阅读 / 编辑桌面客户端。基于 Electron + 原生 JavaScript 构建，无前端框架，主打「打开即读、随手可改、GBK 不乱码」。
 

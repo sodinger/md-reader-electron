@@ -228,14 +228,18 @@ function buildAboutDetail() {
   const hljsV = depVersion('highlight.js', '11.x')
   const iconvV = depVersion('iconv-lite', '0.6.x')
 
+  const repoUrl = 'https://github.com/sodinger/md-reader-electron'
+
   return {
     version,
     author,
     releaseDate,
+    repoUrl,
     text: [
       `版本号：${version}`,
       `作者：${author}`,
       `发布日期：${releaseDate}`,
+      `项目主页：${repoUrl}`,
       '',
       '技术栈：',
       `· Electron ${el}（Chromium ${chrome} / Node ${node}）`,
@@ -620,6 +624,8 @@ async function runSmokeTest() {
         aboutTitle: document.getElementById('modalTitle').textContent,
         aboutSub: (document.querySelector('.about-sub') || {}).textContent || '',
         stackRows: document.querySelectorAll('#modalBody .kv-grid.about .k-d').length,
+        repoLink: (document.querySelector('.about-link') || {}).textContent || '',
+        repoLinkVisible: !!(document.querySelector('.about-link') && document.querySelector('.about-link').getBoundingClientRect().height > 0),
         buttons: Array.from(document.querySelectorAll('#modalFoot button')).map((b) => b.textContent)
       };
     })()`)
@@ -632,6 +638,8 @@ async function runSmokeTest() {
     await win.webContents.executeJavaScript(`document.getElementById('modalClose').click()`)
     await new Promise((r) => setTimeout(r, 200))
     modalCheck.afterCloseHidden = await win.webContents.executeJavaScript(`document.getElementById('modal').hidden`)
+    // 非 http(s) 协议应被拒绝，避免文档/用户诱导执行本地程序
+    modalCheck.badUrlRejected = await win.webContents.executeJavaScript(`window.mdAPI.openExternal('file:///C:/Windows/notepad.exe')`)
   } catch (e) {
     modalCheck = { error: e.message }
   }
@@ -885,6 +893,17 @@ ipcMain.handle('app:about-info', () => buildAboutDetail())
 ipcMain.handle('clipboard:write', (_evt, text) => {
   try {
     require('electron').clipboard.writeText(String(text || ''))
+    return true
+  } catch (_) {
+    return false
+  }
+})
+// 只允许打开 http/https 链接，避免被文档内容诱导执行本地协议
+ipcMain.handle('shell:open-external', async (_evt, url) => {
+  try {
+    const u = new URL(String(url || ''))
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return false
+    await shell.openExternal(u.toString())
     return true
   } catch (_) {
     return false

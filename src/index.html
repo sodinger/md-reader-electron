@@ -295,6 +295,18 @@
   .about-name{font-size:16px;font-weight:700;line-height:1.4}
   .about-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
   .about-list{color:var(--muted);font-size:12.5px;line-height:2}
+  .about-link{
+    display:inline-flex;align-items:center;gap:7px;
+    padding:8px 12px;border:1px solid var(--border);border-radius:9px;
+    background:var(--panel-2);color:var(--primary);font-size:12.5px;
+    text-decoration:none;cursor:pointer;word-break:break-all;
+    transition:background .15s,border-color .15s;
+  }
+  .about-link::before{
+    content:"↗";font-size:12px;flex:0 0 auto;font-weight:700;
+  }
+  .about-link:hover{background:var(--primary-soft);border-color:var(--primary)}
+  .about-link:active{transform:translateY(1px)}
 
   /* ---------- 状态提示 ---------- */
   #toast{

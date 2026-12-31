@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('mdAPI', {
   getDefaultDoc: () => ipcRenderer.invoke('app:default-doc'),
   getAboutInfo: () => ipcRenderer.invoke('app:about-info'),
   copyText: (t) => ipcRenderer.invoke('clipboard:write', t),
+  openExternal: (url) => ipcRenderer.invoke('shell:open-external', url),
   onShowShortcuts: (cb) => ipcRenderer.on('app:shortcuts', () => cb()),
   onShowAbout: (cb) => ipcRenderer.on('app:about', () => cb()),
   onOpenPath: (cb) => ipcRenderer.on('app:open-path', (_e, p) => cb(p)),

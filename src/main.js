@@ -229,17 +229,23 @@ function buildAboutDetail() {
   const iconvV = depVersion('iconv-lite', '0.6.x')
 
   const repoUrl = 'https://github.com/sodinger/md-reader-electron'
+  const email = '396732521@qq.com'
+  const issuesUrl = `${repoUrl}/issues/new`
 
   return {
     version,
     author,
     releaseDate,
     repoUrl,
+    email,
+    issuesUrl,
     text: [
       `版本号：${version}`,
       `作者：${author}`,
       `发布日期：${releaseDate}`,
       `项目主页：${repoUrl}`,
+      `联系邮箱：${email}`,
+      `意见与反馈：${issuesUrl}`,
       '',
       '技术栈：',
       `· Electron ${el}（Chromium ${chrome} / Node ${node}）`,
@@ -622,6 +628,9 @@ async function runSmokeTest() {
         sections: Array.from(document.querySelectorAll('#modalBody .m-section')).map((s) => s.textContent),
         repoLink: (document.querySelector('.about-link') || {}).textContent || '',
         repoLinkVisible: !!(document.querySelector('.about-link') && document.querySelector('.about-link').getBoundingClientRect().height > 0),
+        mailText: (document.getElementById('aboutMailLink') || {}).textContent || '',
+        issueText: (document.getElementById('aboutIssueLink') || {}).textContent || '',
+        mailVisible: !!(document.getElementById('aboutMailLink') && document.getElementById('aboutMailLink').getBoundingClientRect().height > 0),
         buttons: Array.from(document.querySelectorAll('#modalFoot button')).map((b) => b.textContent)
       };
     })()`)

@@ -947,12 +947,17 @@ ${body}
       <div class="kv-grid about">${stackRows}</div>
       <div class="m-section">项目主页</div>
       <a class="about-link" id="aboutRepoLink" href="${escapeHtml(info.repoUrl || '')}" title="在浏览器中打开">${escapeHtml(info.repoUrl || '')}</a>
+      <div class="m-section">联系方式</div>
+      <div class="about-links">
+        <a class="about-link" id="aboutMailLink" href="#" title="点击复制邮箱">${escapeHtml(info.email || '')}</a>
+        <a class="about-link" id="aboutIssueLink" href="${escapeHtml(info.issuesUrl || '')}" title="在浏览器中提交 Issue">意见与反馈</a>
+      </div>
       <div class="m-tip">Copyright © ${escapeHtml(String(info.releaseDate).slice(0, 4))} ${escapeHtml(info.author)}</div>`
     showModal('关于 Markdown 阅读器', body, [
       {
         label: '复制信息',
         onClick: async () => {
-          const ok = await api.copyText(`Markdown 阅读器 v${info.version}\n作者：${info.author}\n发布日期：${info.releaseDate}\n项目主页：${info.repoUrl}\n\n${info.text}`)
+          const ok = await api.copyText(`Markdown 阅读器 v${info.version}\n作者：${info.author}\n发布日期：${info.releaseDate}\n项目主页：${info.repoUrl}\n联系邮箱：${info.email}\n\n${info.text}`)
           toast(ok ? '版本信息已复制到剪贴板' : '复制失败')
         }
       },
@@ -963,6 +968,22 @@ ${body}
       repoLink.addEventListener('click', async (e) => {
         e.preventDefault()
         const ok = await api.openExternal(info.repoUrl)
+        if (!ok) toast('打开链接失败')
+      })
+    }
+    const mailLink = document.getElementById('aboutMailLink')
+    if (mailLink) {
+      mailLink.addEventListener('click', async (e) => {
+        e.preventDefault()
+        const ok = await api.copyText(info.email)
+        toast(ok ? `邮箱已复制：${info.email}` : '复制失败')
+      })
+    }
+    const issueLink = document.getElementById('aboutIssueLink')
+    if (issueLink) {
+      issueLink.addEventListener('click', async (e) => {
+        e.preventDefault()
+        const ok = await api.openExternal(info.issuesUrl)
         if (!ok) toast('打开链接失败')
       })
     }

@@ -945,8 +945,6 @@ ${body}
       </div>
       <div class="m-section">技术栈</div>
       <div class="kv-grid about">${stackRows}</div>
-      <div class="m-section">主要功能</div>
-      <div class="about-list">${(info.features || []).map((f) => '· ' + escapeHtml(f)).join('<br>')}</div>
       <div class="m-section">项目主页</div>
       <a class="about-link" id="aboutRepoLink" href="${escapeHtml(info.repoUrl || '')}" title="在浏览器中打开">${escapeHtml(info.repoUrl || '')}</a>
       <div class="m-tip">Copyright © ${escapeHtml(String(info.releaseDate).slice(0, 4))} ${escapeHtml(info.author)}</div>`

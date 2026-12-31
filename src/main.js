@@ -248,10 +248,6 @@ function buildAboutDetail() {
       `· iconv-lite ${iconvV}　GBK / GB18030 编码`,
       '· 原生 JavaScript + CSS Grid，无前端框架',
       '',
-      '主要功能：',
-      '文件树 / 实时预览 / 大纲导航 / 搜索高亮 /',
-      '编码自动识别 / 导出 HTML 与 PDF / .md 文件关联',
-      '',
       `Copyright © ${String(releaseDate).slice(0, 4)} ${author}`
     ].join('\n'),
     stack: [
@@ -261,8 +257,7 @@ function buildAboutDetail() {
       { k: '代码高亮', v: `highlight.js ${hljsV}` },
       { k: '编码转换', v: `iconv-lite ${iconvV}（GBK / GB18030）` },
       { k: '界面', v: '原生 JavaScript + CSS Grid，无前端框架' }
-    ],
-    features: ['文件树 / 实时预览 / 大纲导航', '文档内搜索高亮 / 滚动同步', '编码自动识别（含 GBK）', '导出 HTML 与 PDF / .md 文件关联']
+    ]
   }
 }
 
@@ -624,6 +619,7 @@ async function runSmokeTest() {
         aboutTitle: document.getElementById('modalTitle').textContent,
         aboutSub: (document.querySelector('.about-sub') || {}).textContent || '',
         stackRows: document.querySelectorAll('#modalBody .kv-grid.about .k-d').length,
+        sections: Array.from(document.querySelectorAll('#modalBody .m-section')).map((s) => s.textContent),
         repoLink: (document.querySelector('.about-link') || {}).textContent || '',
         repoLinkVisible: !!(document.querySelector('.about-link') && document.querySelector('.about-link').getBoundingClientRect().height > 0),
         buttons: Array.from(document.querySelectorAll('#modalFoot button')).map((b) => b.textContent)

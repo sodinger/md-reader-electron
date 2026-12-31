@@ -140,4 +140,8 @@ pwsh -File build/make-icon.ps1
 
 **Sodinger** · 版本 1.0.0 · 发布 2026-12-31
 
-Copyright © 2026 Sodinger，保留所有权利。
+Copyright © 2026 Sodinger
+
+## 许可证
+
+本项目以 [MIT License](LICENSE) 开源，可自由使用、修改、商用与再分发，请保留版权与许可声明。

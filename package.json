@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Markdown 阅读器 + 编辑器（本地离线、支持 GBK 编码）",
   "author": "Sodinger",
+  "license": "MIT",
   "releaseDate": "2026-12-31",
   "main": "src/main.js",
   "scripts": {

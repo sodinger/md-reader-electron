@@ -1,0 +1,13 @@
+* text=auto
+
+# 许可与文档保持 LF，避免跨平台换行差异
+LICENSE text eol=lf
+*.md text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.json text eol=lf
+
+# 二进制资源
+*.png binary
+*.ico binary
+*.exe binary

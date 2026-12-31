@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' file: data: https:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>Markdown 阅读器 By Sodinger</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --panel:#fff; --panel-2:#f9fafc; --text:#1b2333; --muted:#6b7688;
+    --border:#e3e7ef; --primary:#2f6fed; --primary-soft:#e9f0ff; --hit:#ffe27a; --hit-active:#ff9f43;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:-apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    font-size:14px;color:var(--text);background:var(--bg);
+  }
+  #app{
+    height:100%;
+    display:grid;
+    grid-template-columns:250px minmax(0,1fr) minmax(0,1fr) 210px;
+    grid-template-rows:auto minmax(0,1fr) auto;
+    gap:1px;
+    background:var(--border);
+  }
+  /* 单文件模式：隐藏左侧文件夹栏 */
+  #app.no-tree{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 210px}
+  #app.no-tree #treePane{display:none}
+
+  /* ---------- 工具栏 ---------- */
+  .toolbar{
+    grid-column:1/-1;grid-row:1;
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:8px 12px;background:var(--panel);
+  }
+  .tb-left,.tb-right{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+  .tb-right{margin-left:auto;justify-content:flex-end}
+  .toolbar .group{display:flex;align-items:center;gap:6px}
+  .toolbar .sep{width:1px;height:20px;background:var(--border);margin:0 2px}
+  button{
+    font:inherit;height:30px;padding:0 12px;border-radius:8px;cursor:pointer;
+    border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+    transition:.15s background,.15s border-color,.15s color;
+  }
+  button:hover{background:var(--primary-soft);border-color:#c9dafc;color:var(--primary)}
+  button.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  button.primary:hover{background:#255fd4;color:#fff}
+  /* 开关态按钮（如「同步滚动」） */
+  button.on{background:var(--primary-soft);border-color:#c9dafc;color:var(--primary);font-weight:600}
+  body.dark button.on{background:#1e2a44;border-color:#31436b;color:var(--primary)}
+  .search-bar{display:flex;align-items:center;gap:4px}
+  .search-box{position:relative;display:flex;align-items:center}
+  /* 搜索框内的清空按钮 */
+  #btnClearSearch{
+    position:absolute;right:5px;top:50%;transform:translateY(-50%);
+    width:20px;height:20px;padding:0;border:0;border-radius:6px;
+    background:transparent;color:var(--muted);
+    font-size:13px;line-height:1;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #btnClearSearch:hover{background:var(--border);color:var(--text)}
+  body.dark #btnClearSearch{background:transparent}
+  body.dark #btnClearSearch:hover{background:#2a3140;color:var(--text)}
+  #btnClearSearch[hidden]{display:none}
+  #encSelect{
+    height:30px;padding:0 6px;border-radius:8px;border:1px solid var(--border);
+    background:var(--panel-2);color:var(--text);font:inherit;font-size:13px;cursor:pointer;outline:none;
+  }
+  #encSelect:hover{border-color:#c9dafc;color:var(--primary)}
+  body.dark #encSelect{background:#161b23}
+  #searchInput{
+    height:30px;width:190px;padding:0 26px 0 10px;border-radius:8px;
+    border:1px solid var(--border);background:var(--panel-2);color:var(--text);font:inherit;outline:none;
+  }
+  #searchInput:focus{border-color:#b7cdfb;background:#fff}
+  #searchCount{min-width:52px;text-align:center;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+  .nav-btn{width:30px;padding:0}
+  #currentFile{
+    display:inline-block;max-width:56vw;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;
+    color:var(--text);font-size:12px;
+  }
+  #currentFile.empty{color:var(--muted)}
+
+  /* ---------- 状态栏 ---------- */
+  #statusbar{
+    grid-column:1/-1;grid-row:3;
+    display:flex;align-items:center;gap:14px;
+    padding:0 12px;height:26px;
+    background:var(--panel);border-top:1px solid var(--border);
+    font-size:12px;color:var(--muted);
+  }
+  #statusInfo{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  /* ---------- 文件树 ---------- */
+  .pane{background:var(--panel);overflow:auto;min-height:0}
+  .pane-head{
+    position:sticky;top:0;z-index:2;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:9px 12px;background:var(--panel);
+    border-bottom:1px solid var(--border);
+    font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);
+  }
+  .pane-head .count{font-weight:600;font-variant-numeric:tabular-nums;color:#98a2b3}
+  .tree-item{
+    display:flex;align-items:center;gap:6px;
+    padding:5px 12px;cursor:pointer;white-space:nowrap;
+    border-left:2px solid transparent;font-size:13px;
+  }
+  .tree-item:hover{background:var(--panel-2)}
+  .tree-item.active{background:var(--primary-soft);border-left-color:var(--primary);color:var(--primary);font-weight:600}
+  .tree-item .ico{flex:0 0 auto;width:16px;text-align:center;opacity:.85}
+  .tree-item .nm{overflow:hidden;text-overflow:ellipsis}
+  .tree-empty{padding:24px 16px;color:var(--muted);font-size:12px;line-height:1.8}
+
+  /* ---------- 编辑器 ---------- */
+  /* 编辑面板自身不滚动，只保留 textarea 的滚动条，避免出现两条滚动条 */
+  .editor-pane{display:flex;flex-direction:column;padding:0;overflow:hidden}
+  .editor-pane #editor{flex:1;height:auto;min-height:0}
+  #editor{
+    width:100%;height:100%;border:0;outline:none;resize:none;
+    padding:16px 18px;background:var(--panel);color:var(--text);
+    font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:13.5px;line-height:1.75;
+    tab-size:2;
+  }
+
+  /* ---------- 预览 ---------- */
+  .preview-wrap{display:flex;flex-direction:column;background:var(--panel);overflow:hidden;min-height:0}
+  #preview{
+    flex:1;overflow:auto;padding:22px 26px;line-height:1.78;
+    font-size:15px;word-wrap:break-word;
+  }
+  #preview h1,#preview h2,#preview h3,#preview h4,#preview h5,#preview h6{
+    line-height:1.35;margin:1.3em 0 .6em;scroll-margin-top:12px;
+  }
+  #preview h1{font-size:1.9em;border-bottom:1px solid var(--border);padding-bottom:.28em}
+  #preview h2{font-size:1.45em;border-bottom:1px solid var(--border);padding-bottom:.22em}
+  #preview h3{font-size:1.2em}
+  #preview h1:first-child,#preview h2:first-child{margin-top:0}
+  #preview p{margin:.75em 0}
+  #preview strong,#preview b{font-weight:700}
+  #preview em,#preview i{font-style:italic}
+  #preview del{opacity:.65}
+  #preview li.task-list-item{list-style:none;margin-left:-1.2em}
+  #preview li input[type="checkbox"]{margin-right:6px;vertical-align:-1px;accent-color:var(--primary)}
+  #preview ul,#preview ol{padding-left:1.5em;margin:.7em 0}
+  #preview li{margin:.25em 0}
+  #preview li::marker{color:var(--primary)}
+  #preview blockquote{
+    margin:1em 0;padding:.6em 1em;border-left:3px solid var(--primary);
+    background:var(--panel-2);border-radius:0 8px 8px 0;color:var(--muted);
+  }
+  #preview hr{border:0;height:1px;background:var(--border);margin:1.8em 0}
+  #preview a{color:var(--primary);text-underline-offset:2px}
+  #preview img{max-width:100%;height:auto;border-radius:8px;border:1px solid var(--border)}
+  #preview table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.94em}
+  #preview th,#preview td{border:1px solid var(--border);padding:8px 12px;text-align:left;vertical-align:top}
+  #preview th{background:var(--panel-2);font-weight:700;white-space:nowrap}
+  #preview tbody tr:hover{background:#fafbfe}
+  #preview code{
+    font-family:Consolas,"Cascadia Mono",Menlo,monospace;font-size:.88em;
+    background:var(--panel-2);border:1px solid var(--border);border-radius:5px;padding:.1em .35em;
+  }
+  #preview pre{
+    position:relative;margin:1em 0;padding:14px 16px;overflow-x:auto;
+    background:#f7f9fc;border:1px solid var(--border);border-radius:var(--radius);
+    line-height:1.6;
+  }
+  #preview pre code{background:none;border:0;padding:0;font-size:.86em;white-space:pre}
+  #preview pre .lang-tag{
+    position:absolute;top:0;right:0;padding:2px 8px;font-size:10px;letter-spacing:.06em;
+    color:var(--muted);background:#eef2f8;border-radius:0 var(--radius) 0 8px;text-transform:uppercase;
+  }
+
+  /* highlight.js token 配色（浅） */
+  .hljs-comment,.hljs-quote{color:#8a94a6;font-style:italic}
+  .hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-section,.hljs-link{color:#a626a4}
+  .hljs-string,.hljs-title,.hljs-name,.hljs-attribute,.hljs-symbol,.hljs-bullet{color:#50a14f}
+  .hljs-number,.hljs-meta,.hljs-built_in,.hljs-builtin-name,.hljs-type{color:#986801}
+  .hljs-function .hljs-title,.hljs-title.function_{color:#4078f2}
+  .hljs-variable,.hljs-template-variable,.hljs-params{color:#e45649}
+  .hljs-tag,.hljs-selector-id,.hljs-selector-class{color:#e45649}
+  .hljs-emphasis{font-style:italic}
+  .hljs-strong{font-weight:700}
+
+  /* ---------- 大纲 ---------- */
+  #outline .outline-item{
+    padding:5px 12px;cursor:pointer;font-size:12.5px;line-height:1.5;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    border-left:2px solid transparent;color:#425066;
+  }
+  #outline .outline-item:hover{background:var(--panel-2);color:var(--text)}
+  #outline .outline-item.active{background:var(--primary-soft);border-left-color:var(--primary);color:var(--primary);font-weight:600}
+  .lv1{padding-left:12px}
+  .lv2{padding-left:22px}
+  .lv3{padding-left:32px}
+  .lv4,.lv5,.lv6{padding-left:42px}
+
+  /* ---------- 搜索高亮 ---------- */
+  mark.hit{background:var(--hit);color:#1b2333;border-radius:3px;padding:0 .06em}
+  mark.hit.current{background:var(--hit-active);color:#fff}
+
+  /* ---------- 深色主题 ---------- */
+  body.dark{
+    --bg:#141821;--panel:#1b2029;--panel-2:#161b23;--text:#e6ebf3;--muted:#9aa6b8;
+    --border:#2a3140;--primary:#5b9bff;--primary-soft:#1e2a44;--hit:#7a5c00;--hit-active:#e08b2a;
+  }
+  body.dark #preview code{background:#11161e}
+  body.dark #preview pre{background:#11161e}
+  body.dark #preview pre .lang-tag{background:#1e2532}
+  body.dark #preview tbody tr:hover{background:#1f2632}
+  body.dark #searchInput{background:#161b23}
+  body.dark #searchInput:focus{background:#1f2632}
+  body.dark button{background:#161b23}
+  body.dark button:hover{background:#1e2a44;border-color:#31436b;color:var(--primary)}
+  body.dark button.primary{background:#2f6fed;border-color:#2f6fed;color:#fff}
+  body.dark #outline .outline-item{color:#a9b5c7}
+  body.dark .hljs-comment,body.dark .hljs-quote{color:#7b8698}
+  body.dark .hljs-keyword,body.dark .hljs-selector-tag,body.dark .hljs-literal,body.dark .hljs-section{color:#c678dd}
+  body.dark .hljs-string,body.dark .hljs-title,body.dark .hljs-name,body.dark .hljs-attribute,body.dark .hljs-symbol{color:#98c379}
+  body.dark .hljs-number,body.dark .hljs-meta,body.dark .hljs-built_in,body.dark .hljs-type{color:#d19a66}
+  body.dark .hljs-function .hljs-title{color:#61afef}
+  body.dark .hljs-variable,body.dark .hljs-template-variable,body.dark .hljs-params,body.dark .hljs-tag{color:#e06c75}
+
+  /* ---------- 滚动条 ---------- */
+  ::-webkit-scrollbar{width:10px;height:10px}
+  ::-webkit-scrollbar-thumb{background:#cfd6e2;border-radius:6px;border:2px solid transparent;background-clip:padding-box}
+  ::-webkit-scrollbar-thumb:hover{background:#b3bcca;background-clip:padding-box}
+  ::-webkit-scrollbar-track{background:transparent}
+  body.dark ::-webkit-scrollbar-thumb{background:#39414f;background-clip:padding-box}
+
+  /* ---------- 自定义弹窗（快捷键说明 / 关于） ---------- */
+  .modal{
+    position:fixed;inset:0;z-index:200;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(17,24,39,.42);
+  }
+  .modal[hidden]{display:none}
+  .modal-card{
+    width:min(680px,92vw);max-height:84vh;
+    display:flex;flex-direction:column;
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;
+    box-shadow:0 24px 64px rgba(15,23,42,.3);overflow:hidden;
+  }
+  .modal-card.compact{width:min(540px,92vw)}
+  .modal-head{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:14px 18px;border-bottom:1px solid var(--border);
+    font-size:15px;font-weight:700;
+  }
+  .modal-head .m-close{
+    width:26px;height:26px;padding:0;border:0;border-radius:7px;
+    background:transparent;color:var(--muted);font-size:13px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .modal-head .m-close:hover{background:var(--panel-2);color:var(--text);border-color:transparent}
+  body.dark .modal-head .m-close{background:transparent}
+  .modal-body{padding:16px 18px;overflow:auto;font-size:13px;line-height:1.7}
+  .modal-foot{
+    display:flex;justify-content:flex-end;gap:8px;
+    padding:12px 18px;border-top:1px solid var(--border);background:var(--panel-2);
+  }
+  .modal-foot button:focus-visible,.modal-head .m-close:focus-visible{
+    outline:2px solid var(--primary);outline-offset:1px;
+  }
+  .m-section{font-size:11.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);margin:16px 0 8px}
+  .m-section:first-child{margin-top:0}
+  /* 两列对齐：名称左对齐，快捷键右对齐成列 */
+  .kv-grid{display:grid;grid-template-columns:minmax(140px,1fr) auto;gap:7px 18px;align-items:center}
+  .kv-grid .k-d{color:var(--text)}
+  .kv-grid .k-k{justify-self:end;display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+  .kv-grid.about{grid-template-columns:110px minmax(0,1fr);gap:8px 20px}
+  .kv-grid.about .k-d{color:var(--muted);font-size:12.5px}
+  .kv-grid.about .k-k{justify-self:start;justify-content:flex-start;color:var(--text);font-size:12.5px}
+  .kv-grid kbd{
+    display:inline-block;min-width:24px;padding:2px 8px;border-radius:6px;
+    border:1px solid var(--border);background:var(--panel-2);
+    font:inherit;font-size:12px;font-weight:600;color:#425066;text-align:center;
+    box-shadow:0 1px 0 var(--border);
+  }
+  body.dark .kv-grid kbd{background:#11161e;color:#cbd5e1}
+  .kv-grid .plus{color:var(--muted);font-size:11px}
+  .m-tip{
+    margin-top:16px;padding:11px 14px;border:1px solid var(--border);border-radius:10px;
+    background:var(--panel-2);color:var(--muted);font-size:12.5px;line-height:1.9;
+  }
+  .m-tip b{color:var(--text);font-weight:600}
+  .about-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .about-logo{
+    width:42px;height:42px;border-radius:11px;flex:0 0 auto;
+    background:var(--primary);color:#fff;font-size:19px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .about-name{font-size:16px;font-weight:700;line-height:1.4}
+  .about-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .about-list{color:var(--muted);font-size:12.5px;line-height:2}
+
+  /* ---------- 状态提示 ---------- */
+  #toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,10px);
+    padding:9px 16px;border-radius:9px;background:#1b2333;color:#fff;
+    font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:99;
+  }
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ===== 工具栏 ===== -->
+  <div class="toolbar">
+    <div class="tb-left">
+      <div class="group">
+        <button id="btnOpenFile" class="primary">打开文件</button>
+        <button id="btnOpenFolder">打开文件夹</button>
+      </div>
+      <div class="sep"></div>
+      <div class="group">
+        <button id="btnSave">保存</button>
+        <button id="btnExportHtml">导出 HTML</button>
+        <button id="btnExportPdf">导出 PDF</button>
+      </div>
+    </div>
+
+    <div class="tb-right">
+      <div class="group">
+        <select id="encSelect" title="文件编码（切换后会按所选编码重新读取）">
+          <option value="auto">自动识别</option>
+          <option value="utf8">UTF-8</option>
+          <option value="utf8bom">UTF-8 BOM</option>
+          <option value="gb18030">GB18030</option>
+          <option value="gbk">GBK</option>
+          <option value="utf16le">UTF-16LE</option>
+        </select>
+        <button id="btnTheme">深色</button>
+        <button id="btnSync" class="on" title="编辑区与预览区滚动同步（点一下可关闭）">同步滚动</button>
+      </div>
+      <div class="search-bar">
+        <div class="search-box">
+          <input id="searchInput" placeholder="在预览中搜索 (Ctrl+F)" autocomplete="off" spellcheck="false">
+          <button id="btnClearSearch" title="清空搜索 (Esc)" hidden>✕</button>
+        </div>
+        <span id="searchCount">—</span>
+        <button id="btnPrev" class="nav-btn" title="上一个 (Shift+Enter)">↑</button>
+        <button id="btnNext" class="nav-btn" title="下一个 (Enter)">↓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 文件夹（文件树，单文件模式下隐藏） ===== -->
+  <div class="pane" id="treePane">
+    <div class="pane-head"><span>文件夹</span><span class="count" id="treeCount">0</span></div>
+    <div id="fileTree"></div>
+  </div>
+
+  <!-- ===== 编辑区 ===== -->
+  <div class="pane editor-pane">
+    <div class="pane-head"><span>编辑</span><span class="count" id="dirtyFlag"></span></div>
+    <textarea id="editor" spellcheck="false" placeholder="打开 Markdown 文件后在这里编辑…"></textarea>
+  </div>
+
+  <!-- ===== 预览 ===== -->
+  <div class="preview-wrap">
+    <div class="pane-head"><span>预览</span><span class="count" id="wordCount"></span></div>
+    <div id="preview"></div>
+  </div>
+
+  <!-- ===== 大纲 ===== -->
+  <div class="pane" id="outlinePane">
+    <div class="pane-head"><span>大纲</span><span class="count" id="headingCount">0</span></div>
+    <div id="outline"></div>
+  </div>
+
+  <!-- ===== 状态栏 ===== -->
+  <div id="statusbar">
+    <span id="currentFile" class="empty" title="">未打开文件</span>
+    <span id="statusInfo"></span>
+  </div>
+</div>
+<div id="toast"></div>
+
+<!-- ===== 通用弹窗（快捷键说明 / 关于） ===== -->
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <span id="modalTitle">提示</span>
+      <button id="modalClose" class="m-close" title="关闭 (Esc)">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script src="./renderer.js"></script>
+</body>
+</html>
